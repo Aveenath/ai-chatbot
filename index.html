@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>TechCorp AI Support</title>
+  <style>
+    /* Reset default browser styles */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    /* Full page dark background */
+    body {
+      font-family: Arial, sans-serif;
+      background: #f0f2f5;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    /* The main chat box container */
+    .chat-container {
+      width: 420px;
+      height: 620px;
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Top header bar */
+    .chat-header {
+      background: #075e54; /* WhatsApp green */
+      color: white;
+      padding: 16px 20px;
+    }
+
+    .chat-header h2 {
+      font-size: 16px;
+      font-weight: bold;
+    }
+
+    .chat-header p {
+      font-size: 12px;
+      opacity: 0.8;
+      margin-top: 2px;
+    }
+
+    /* Upload section */
+    .upload-section {
+      background: #f8f8f8;
+      border-bottom: 1px solid #e0e0e0;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .upload-section input {
+      font-size: 12px;
+      flex: 1;
+    }
+
+    .upload-btn {
+      background: #075e54;
+      color: white;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .upload-btn:hover { background: #054d44; }
+
+    /* Status message below upload */
+    .upload-status {
+      font-size: 11px;
+      color: #666;
+      padding: 4px 16px;
+      background: #f8f8f8;
+      border-bottom: 1px solid #e0e0e0;
+      min-height: 22px;
+    }
+
+    /* The scrollable message area */
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: #e5ddd5; /* WhatsApp background */
+    }
+
+    /* Individual message bubbles */
+    .message {
+      max-width: 80%;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 14px;
+      line-height: 1.5;
+      word-wrap: break-word;
+    }
+
+    /* User messages appear on the RIGHT */
+    .message.user {
+      background: #dcf8c6; /* Light green */
+      align-self: flex-end;
+      border-bottom-right-radius: 2px;
+    }
+
+    /* Bot messages appear on the LEFT */
+    .message.bot {
+      background: white;
+      align-self: flex-start;
+      border-bottom-left-radius: 2px;
+    }
+
+    /* Loading dots animation when bot is thinking */
+    .message.loading {
+      background: white;
+      align-self: flex-start;
+      color: #999;
+      font-style: italic;
+    }
+
+    /* Bottom input area */
+    .chat-input {
+      display: flex;
+      align-items: center;
+      padding: 10px 12px;
+      background: #f0f0f0;
+      gap: 8px;
+      border-top: 1px solid #ddd;
+    }
+
+    /* The text input box */
+    .chat-input input {
+      flex: 1;
+      padding: 10px 14px;
+      border-radius: 20px;
+      border: none;
+      outline: none;
+      font-size: 14px;
+      background: white;
+    }
+
+    /* The send button */
+    .send-btn {
+      background: #075e54;
+      color: white;
+      border: none;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .send-btn:hover { background: #054d44; }
+
+    /* Disabled state when loading */
+    .send-btn:disabled { background: #aaa; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+
+<div class="chat-container">
+
+  <!-- Header -->
+  <div class="chat-header">
+    <h2>TechCorp Support</h2>
+    <p>AI-powered customer support</p>
+  </div>
+
+  <!-- PDF Upload -->
+  <div class="upload-section">
+    <input type="file" id="pdf-input" accept=".pdf" />
+    <button class="upload-btn" onclick="uploadPDF()">Upload PDF</button>
+  </div>
+  <div class="upload-status" id="upload-status">
+    Upload a company FAQ PDF to get started
+  </div>
+
+  <!-- Messages area -->
+  <div class="chat-messages" id="chat-messages">
+    <!-- Welcome message from bot -->
+    <div class="message bot">
+      Hello! Upload your company FAQ PDF above, then ask me anything!
+    </div>
+  </div>
+
+  <!-- Input area -->
+  <div class="chat-input">
+    <input
+      type="text"
+      id="question-input"
+      placeholder="Ask a question..."
+      onkeypress="handleKeyPress(event)"
+    />
+    <button class="send-btn" id="send-btn" onclick="sendMessage()">➤</button>
+  </div>
+
+</div>
+
+<script>
+  // ── UPLOAD PDF ──────────────────────────────────────────────
+  async function uploadPDF() {
+    // Get the file the user selected
+    const fileInput = document.getElementById('pdf-input');
+    const file = fileInput.files[0];
+
+    // If no file selected, alert the user
+    if (!file) {
+      alert('Please select a PDF file first!');
+      return;
+    }
+
+    // Show uploading status
+    document.getElementById('upload-status').textContent = 'Uploading...';
+
+    // Create a FormData object — this is how we send files to the backend
+    const formData = new FormData();
+    formData.append('file', file); // 'file' must match the parameter name in main.py
+
+    try {
+      // Send the PDF to our FastAPI /upload endpoint
+      const response = await fetch('http://127.0.0.1:8000/upload', {
+        method: 'POST',
+        body: formData
+      });
+
+      // Parse the JSON response
+      const data = await response.json();
+
+      // Show success message
+      document.getElementById('upload-status').textContent = '✓ ' + data.message;
+
+      // Add a bot message in the chat confirming the upload
+      addMessage('bot', 'PDF uploaded successfully! You can now ask me questions about it.');
+
+    } catch (error) {
+      document.getElementById('upload-status').textContent = 'Upload failed. Is the server running?';
+    }
+  }
+
+
+  // ── SEND MESSAGE ─────────────────────────────────────────────
+  async function sendMessage() {
+    // Get the question from the input box
+    const input = document.getElementById('question-input');
+    const question = input.value.trim();
+
+    // Don't send empty messages
+    if (!question) return;
+
+    // Show the user's message in the chat
+    addMessage('user', question);
+
+    // Clear the input box
+    input.value = '';
+
+    // Disable the send button while waiting for a response
+    document.getElementById('send-btn').disabled = true;
+
+    // Show a "thinking" message while we wait for the AI
+    const loadingId = addMessage('loading', 'Thinking...');
+
+    try {
+      // Send the question to our FastAPI /ask endpoint
+      const response = await fetch(
+        `http://127.0.0.1:8000/ask?question=${encodeURIComponent(question)}`
+      );
+
+      // Parse the response
+      const data = await response.json();
+
+      // Remove the "thinking" message
+      removeMessage(loadingId);
+
+      // Show the bot's actual answer
+      addMessage('bot', data.answer);
+
+    } catch (error) {
+      removeMessage(loadingId);
+      addMessage('bot', 'Sorry, something went wrong. Is the server running?');
+    }
+
+    // Re-enable the send button
+    document.getElementById('send-btn').disabled = false;
+  }
+
+
+  // ── HELPER: Add a message to the chat ────────────────────────
+  function addMessage(type, text) {
+    const messages = document.getElementById('chat-messages');
+
+    // Create a new div for the message
+    const div = document.createElement('div');
+
+    // Give it a unique ID so we can remove it later (for loading message)
+    const id = 'msg-' + Date.now();
+    div.id = id;
+    div.className = `message ${type}`;
+    div.textContent = text;
+
+    // Add it to the chat
+    messages.appendChild(div);
+
+    // Auto scroll to the bottom so user always sees the latest message
+    messages.scrollTop = messages.scrollHeight;
+
+    return id;
+  }
+
+
+  // ── HELPER: Remove a message (used to remove "Thinking...") ──
+  function removeMessage(id) {
+    const el = document.getElementById(id);
+    if (el) el.remove();
+  }
+
+
+  // ── HELPER: Send message when user presses Enter ──────────────
+  function handleKeyPress(event) {
+    if (event.key === 'Enter') {
+      sendMessage();
+    }
+  }
+</script>
+
+</body>
+</html>
