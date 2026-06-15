@@ -1,15 +1,6 @@
-# Don't upload your secret API key
 .env
-
-# Don't upload the virtual environment (too big, 100MB+)
 venv/
-
-# Don't upload uploaded PDFs
 uploads/
-
-# Don't upload Python cache files
 __pycache__/
 *.pyc
-
-# Don't upload ChromaDB cache
 .chroma/
