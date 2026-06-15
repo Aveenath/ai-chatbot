@@ -4,7 +4,8 @@ An AI-powered customer support chatbot built with RAG (Retrieval Augmented Gener
 Upload any company FAQ PDF and ask questions — the chatbot answers based on the document.
 
 ## Live Demo
-
+- Frontend: https://aveenath-ai-chatbot.netlify.app
+- Backend API: https://ai-chatbot-production-8c26.up.railway.app
 
 ## Features
 - Upload any PDF document

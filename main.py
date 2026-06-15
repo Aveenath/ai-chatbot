@@ -30,8 +30,9 @@ app.add_middleware(
     allow_headers=["*"],   # Allow all headers
 )
 
-# Create a ChromaDB client — this is our "filing cabinet" that lives in memory
-chroma_client = chromadb.Client()
+# PersistentClient saves data to a folder called "chroma_db" on disk
+# This means uploaded PDFs are remembered even after server restarts
+chroma_client = chromadb.PersistentClient(path="./chroma_db")
 
 # Create a "collection" inside ChromaDB — like a folder inside the filing cabinet
 # This is where all our PDF chunks will be stored
